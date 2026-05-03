@@ -1,0 +1,21 @@
+"""Execute every notebook in notebooks/ in-place so committed versions
+contain real cell outputs (the prof requires 'visible outputs')."""
+from pathlib import Path
+import nbformat
+from nbconvert.preprocessors import ExecutePreprocessor
+
+NB_DIR = Path(__file__).resolve().parent.parent / "notebooks"
+nbs = sorted(NB_DIR.glob("RQ*.ipynb"))
+ep = ExecutePreprocessor(timeout=300, kernel_name="python3")
+
+for p in nbs:
+    print(f"Executing {p.name} …", flush=True)
+    nb = nbformat.read(p, as_version=4)
+    try:
+        ep.preprocess(nb, {"metadata": {"path": str(NB_DIR)}})
+    except Exception as e:
+        print(f"  FAILED: {e}")
+        raise
+    nbformat.write(nb, p)
+    print("  OK")
+print("\nAll notebooks executed and saved with outputs.")

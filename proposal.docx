@@ -1,0 +1,352 @@
+"""Build the assignment proposal as a Word (.docx) document for Telco Churn."""
+from docx import Document
+from docx.shared import Pt, Cm
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT
+
+OUT = "/home/claude/work/ml-telco-churn-prediction/proposal.docx"
+doc = Document()
+
+# Default style: Arial 11pt, 1" margins
+style = doc.styles["Normal"]
+style.font.name = "Arial"
+style.font.size = Pt(11)
+for s in doc.sections:
+    s.top_margin = s.bottom_margin = s.left_margin = s.right_margin = Cm(2.0)
+
+
+def heading(text, level):
+    h = doc.add_heading(text, level=level)
+    h.style.font.name = "Arial"
+    return h
+
+
+def para(text, bold=False, italic=False, size=11):
+    p = doc.add_paragraph()
+    r = p.add_run(text)
+    r.font.name = "Arial"
+    r.font.size = Pt(size)
+    r.bold, r.italic = bold, italic
+    return p
+
+
+def bullet(text):
+    p = doc.add_paragraph(text, style="List Bullet")
+    for r in p.runs:
+        r.font.name, r.font.size = "Arial", Pt(11)
+    return p
+
+
+def kv_table(rows):
+    t = doc.add_table(rows=len(rows), cols=2)
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.style = "Light Grid Accent 1"
+    for i, (k, v) in enumerate(rows):
+        c1, c2 = t.rows[i].cells
+        c1.text = c2.text = ""
+        r1 = c1.paragraphs[0].add_run(k)
+        r1.bold = True; r1.font.name = "Arial"; r1.font.size = Pt(11)
+        r2 = c2.paragraphs[0].add_run(v)
+        r2.font.name = "Arial"; r2.font.size = Pt(11)
+        c1.width = Cm(5.5); c2.width = Cm(11.0)
+    return t
+
+
+def hdr_table(headers, rows):
+    t = doc.add_table(rows=1 + len(rows), cols=len(headers))
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.style = "Light Grid Accent 1"
+    for i, h in enumerate(headers):
+        cell = t.rows[0].cells[i]
+        cell.text = ""
+        r = cell.paragraphs[0].add_run(h)
+        r.bold = True; r.font.name = "Arial"; r.font.size = Pt(11)
+    for ri, row in enumerate(rows, start=1):
+        for ci, val in enumerate(row):
+            cell = t.rows[ri].cells[ci]
+            cell.text = ""
+            r = cell.paragraphs[0].add_run(str(val))
+            r.font.name = "Arial"; r.font.size = Pt(11)
+    return t
+
+
+# ---------------- Title page ----------------
+p = doc.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("Predicting Customer Churn for a Telecom Operator")
+r.bold = True; r.font.name = "Arial"; r.font.size = Pt(20)
+
+p = doc.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("A Supervised-Learning Approach with an Extensible Foundation "
+              "for Future Work")
+r.italic = True; r.font.name = "Arial"; r.font.size = Pt(13)
+
+doc.add_paragraph()
+p = doc.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("Supervised Learning Assignment — Submission 1")
+r.font.name = "Arial"; r.font.size = Pt(12)
+
+p = doc.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("University of Europe for Applied Sciences\n"
+              "Course Instructor: Prof. Raja Hashim Ali")
+r.font.name = "Arial"; r.font.size = Pt(11)
+
+doc.add_paragraph()
+
+
+# ---------------- 1. Project overview ----------------
+heading("1. Project Overview", level=1)
+kv_table([
+    ("Project title", "Predicting Customer Churn for a Telecom Operator: "
+                      "A Supervised-Learning Approach"),
+    ("Dataset name",  "Telco Customer Churn (IBM sample)"),
+    ("Dataset source",
+     "https://www.kaggle.com/datasets/blastchar/telco-customer-churn"),
+    ("Number of rows",    "7,043"),
+    ("Number of columns", "21 (1 ID + 19 features + 1 target)"),
+    ("Target variable",   "Churn  (Yes / No, binary)"),
+    ("Type of task",      "Binary Classification (supervised)"),
+])
+
+
+# ---------------- 2. Problem statement ----------------
+heading("2. Problem Statement", level=1)
+para(
+    "Customer churn — the rate at which subscribers leave a service — is "
+    "the single largest controllable cost for subscription-based telecom "
+    "operators. Acquiring a new customer typically costs five to seven "
+    "times more than retaining an existing one, so even a small reduction "
+    "in churn translates directly into significant revenue protection. "
+    "However, telecom companies usually have only days or weeks of warning "
+    "before a customer churns, and retention budgets are limited, so the "
+    "operator needs a reliable answer to two questions: (1) which customers "
+    "are most likely to leave next quarter, and (2) which customer or "
+    "service attributes drive that risk."
+)
+para(
+    "This project frames the problem as binary supervised classification on "
+    "the Telco Customer Churn dataset (7,043 customers, 19 demographic, "
+    "service and account features). The dataset is moderately class-"
+    "imbalanced (~26.5% positive in the real Kaggle data), so the analysis "
+    "is built around F1, Recall and ROC-AUC rather than accuracy. The "
+    "project also produces an explainability layer (feature importance and "
+    "partial-dependence plots) to support business interpretation, and a "
+    "cost-aware evaluation that converts confusion-matrix outcomes into a "
+    "single business-cost number under a realistic FN-vs-FP cost ratio."
+)
+
+
+# ---------------- 3. Research questions ----------------
+heading("3. Research Questions", level=1)
+rqs = [
+    ("RQ1", "Across five common supervised classifiers (Logistic Regression, "
+            "K-Nearest Neighbours, Decision Tree, Random Forest and Gradient "
+            "Boosting), which one best predicts customer churn on the Telco "
+            "dataset, evaluated on F1 and ROC-AUC?"),
+    ("RQ2", "Which features are the strongest predictors of churn, and is "
+            "the ranking stable between two independent importance measures "
+            "(Random Forest impurity and permutation importance on F1)?"),
+    ("RQ3", "How does Contract type (Month-to-month / One year / Two year) "
+            "affect both the empirical churn rate and the model-predicted "
+            "churn probability per segment?"),
+    ("RQ4", "Are the effects of `tenure` and `MonthlyCharges` on churn "
+            "linear or non-linear, as revealed by partial-dependence plots?"),
+    ("RQ5", "Compared with default hyperparameters and the default 0.5 "
+            "decision threshold, how much do (a) GridSearchCV tuning and "
+            "(b) F1-optimised threshold tuning improve held-out F1?"),
+    ("RQ6", "Under stratified 5-fold cross-validation, how stable is the "
+            "chosen model's performance, and how does it scale with "
+            "training-set size (learning curve)?"),
+    ("RQ7", "Where exactly does the model err — false negatives (missed "
+            "churners, costly) or false positives (unnecessary retention "
+            "outreach), and what is the resulting business cost under a "
+            "FN=5×FP cost ratio?"),
+]
+for tag, txt in rqs:
+    p = doc.add_paragraph()
+    r1 = p.add_run(f"{tag}.  ")
+    r1.bold = True; r1.font.name = "Arial"; r1.font.size = Pt(11)
+    r2 = p.add_run(txt)
+    r2.font.name = "Arial"; r2.font.size = Pt(11)
+
+
+# ---------------- 4. Methodology ----------------
+heading("4. Proposed Methodology", level=1)
+
+heading("4.1 Data preparation", level=2)
+bullet("Load the CSV from the Kaggle input path with a local fallback path.")
+bullet("Drop the customerID column (no predictive value).")
+bullet("Coerce TotalCharges from object to numeric (the raw column contains "
+       "11 rows with a single space character that must be parsed as NaN).")
+bullet("Drop the 11 rows with missing TotalCharges.")
+bullet("Encode the binary target: Churn = Yes -> 1, No -> 0.")
+bullet("One-hot encode all remaining categorical columns (drop_first=True).")
+bullet("Standardise numeric features inside scikit-learn pipelines for "
+       "models that require it (Logistic Regression, KNN).")
+
+heading("4.2 Modelling", level=2)
+bullet("Stratified 80 / 20 train–test split with a fixed random seed "
+       "(random_state = 42) for full reproducibility.")
+bullet("Train the five models in a shared model zoo defined once in "
+       "src/churn_utils.py — every notebook pulls from this single "
+       "source so adding a new model is a one-line change.")
+bullet("Compute both impurity-based and permutation feature importances "
+       "using the trained Random Forest (RQ2).")
+bullet("Compute partial-dependence plots for tenure and MonthlyCharges "
+       "to study non-linear effects (RQ4).")
+bullet("Run GridSearchCV (3-fold) on the Random Forest plus an "
+       "F1-maximising threshold sweep (RQ5).")
+bullet("Run stratified 5-fold cross-validation and a learning curve on "
+       "Gradient Boosting (RQ6).")
+bullet("Compute the confusion matrix, ROC and Precision-Recall curves "
+       "and a business-cost number (RQ7).")
+
+heading("4.3 Reproducibility and project structure", level=2)
+bullet("All experiments use a single global random seed.")
+bullet("Notebooks are short because preprocessing, the model zoo and the "
+       "evaluator live in src/churn_utils.py — change one line, every "
+       "notebook updates.")
+bullet("One notebook per research question (seven notebooks total).")
+bullet("Each notebook saves its primary figure as a PDF and its primary "
+       "table as a CSV under results/.")
+bullet("All seven notebooks are executed end-to-end and committed to "
+       "GitHub with visible cell outputs.")
+bullet("A future/ folder contains four pre-built skeleton notebooks "
+       "(RQ8 XGBoost/LightGBM, RQ9 SHAP, RQ10 SMOTE / class imbalance, "
+       "RQ11 calibration) for the next assignment submission, and "
+       "docs/ROADMAP.md sketches the path through Submission 2 / 3 and "
+       "final deployment (FastAPI + Streamlit).")
+
+
+# ---------------- 5. Models ----------------
+heading("5. Machine-Learning Models", level=1)
+para(
+    "Five classifiers are compared because they cover the practical "
+    "spectrum from interpretable linear models to non-linear ensembles:"
+)
+hdr_table(
+    ["Model", "Type", "Why included"],
+    [
+        ["Logistic Regression", "Linear",
+         "Interpretable baseline; tests whether a linear decision boundary "
+         "is enough."],
+        ["K-Nearest Neighbours", "Non-parametric",
+         "Local distance-based baseline; reveals whether the response "
+         "surface is locally smooth in feature space."],
+        ["Decision Tree", "Tree",
+         "Single-tree baseline; useful for visualising decision rules."],
+        ["Random Forest", "Bagged trees",
+         "Captures non-linearities and interactions, exposes feature "
+         "importances and is the target of hyperparameter tuning in RQ5."],
+        ["Gradient Boosting", "Boosted trees",
+         "Typically the strongest tabular classifier; serves as the "
+         "production candidate and is used in RQ3, RQ4, RQ6 and RQ7."],
+    ],
+)
+
+
+# ---------------- 6. Metrics ----------------
+heading("6. Evaluation Metrics", level=1)
+para(
+    "Five complementary classification metrics are reported on the "
+    "held-out test set throughout the project. Because the positive class "
+    "(Churn) is the minority, F1 and ROC-AUC are weighted more than "
+    "Accuracy when comparing models."
+)
+hdr_table(
+    ["Metric", "Definition", "Why used"],
+    [
+        ["Accuracy",  "(TP + TN) / N",
+         "Headline number, but misleading on imbalanced classes."],
+        ["Precision", "TP / (TP + FP)",
+         "Of customers we flag as churners, how many actually churn? "
+         "Drives retention-cost efficiency."],
+        ["Recall",    "TP / (TP + FN)",
+         "Of actual churners, how many do we catch? Drives revenue "
+         "protection."],
+        ["F1-score",  "Harmonic mean of Precision and Recall",
+         "Single number that balances both — main model-selection metric."],
+        ["ROC-AUC",   "Area under the ROC curve",
+         "Threshold-independent ranking quality of the model's "
+         "probabilities."],
+    ],
+)
+para(
+    "RQ6 additionally reports cross-validated F1 and ROC-AUC. RQ7 "
+    "supplements the metrics with a business-cost number under the "
+    "assumption that a missed churner (false negative) costs five times "
+    "more than a wrongly-flagged customer (false positive)."
+)
+
+
+# ---------------- 7. Expected figures and tables ----------------
+heading("7. Expected Figures and Tables", level=1)
+para(
+    "Each research question produces one figure (saved as PDF) and one "
+    "summary table (saved as CSV). Expected outputs:"
+)
+hdr_table(
+    ["RQ", "Figure", "Table"],
+    [
+        ["RQ1",
+         "Grouped bar chart of all five metrics for the five models.",
+         "Per-model scoreboard sorted by F1."],
+        ["RQ2",
+         "Top-15 horizontal bar chart of feature importances "
+         "(impurity + permutation, side by side).",
+         "Full feature ranking with both importance scores and ranks."],
+        ["RQ3",
+         "Empirical churn rate per Contract type and box-plot of "
+         "model-predicted churn probability per Contract.",
+         "Per-Contract counts, empirical churn rate, mean predicted "
+         "probability, F1."],
+        ["RQ4",
+         "Side-by-side partial-dependence curves for tenure and "
+         "MonthlyCharges.",
+         "Tabular PDP values (long format, ready for re-plotting)."],
+        ["RQ5",
+         "Grouped bar chart comparing baseline, GridSearch-tuned and "
+         "GridSearch+threshold-tuned Random Forest on all metrics.",
+         "Best hyperparameters, best threshold and full metric set."],
+        ["RQ6",
+         "Learning curve (training and validation F1 vs training-set "
+         "size) with ±1σ shaded bands.",
+         "Per-fold F1 and ROC-AUC plus mean and standard deviation."],
+        ["RQ7",
+         "Confusion matrix + ROC curve + Precision-Recall curve, all on "
+         "the same panel.",
+         "Per-class precision/recall/F1 plus a separate cost-analysis "
+         "CSV with business-cost numbers."],
+    ],
+)
+
+
+# ---------------- 8. Deliverables ----------------
+heading("8. Deliverables (Submission 1)", level=1)
+bullet("This proposal as a Word/PDF file — submitted on Microsoft Teams.")
+bullet("Public GitHub repository containing the seven executed Jupyter "
+       "notebooks, the shared src/ utilities module, README.md, "
+       "requirements.txt and the generated figures and tables under "
+       "results/.")
+bullet("Original public dataset link (Kaggle, listed in §1 above).")
+bullet("docs/ROADMAP.md outlining how Submission 2, Submission 3 and a "
+       "final deployment phase plug into the same project structure.")
+
+
+# ---------------- 9. Tools ----------------
+heading("9. Tools and Infrastructure", level=1)
+kv_table([
+    ("Programming language", "Python 3.10+"),
+    ("Core libraries",       "scikit-learn, pandas, numpy"),
+    ("Visualisation",        "matplotlib, seaborn"),
+    ("Notebook environment", "Kaggle Notebooks (CPU runtime)"),
+    ("Version control",      "Git / GitHub (public repository)"),
+    ("Future-work libraries (planned, Submission 2)",
+     "shap, xgboost, lightgbm, catboost, imbalanced-learn"),
+])
+
+doc.save(OUT)
+print(f"Wrote {OUT}")

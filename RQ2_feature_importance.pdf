@@ -1,0 +1,5 @@
+Metric,Value
+Business cost (FN=5*FP),981
+Naive (always Stay) cost,1870
+Cost per false-positive,1
+Cost per false-negative,5
